@@ -1,4 +1,4 @@
-const CACHE = 'praktikum-app-v2';
+const CACHE = 'praktikum-app-v3';
 const DATEIEN = ['./index.html', './manifest.json', './icon-192.svg', './icon-512.svg'];
 
 self.addEventListener('install', e => {
