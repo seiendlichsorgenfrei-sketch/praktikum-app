@@ -1,0 +1,602 @@
+<!DOCTYPE html><html lang="de"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>Praktikums-App</title>
+<meta name="theme-color" content="#2b6cb0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Praktikum">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#f0f4f8;min-height:100vh;color:#2d3748}
+.header{background:#2b6cb0;color:white;padding:16px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.header h1{font-size:18px;font-weight:700;flex:1}
+.back-btn{background:rgba(255,255,255,.2);border:none;color:white;padding:6px 14px;border-radius:20px;cursor:pointer;font-size:14px;display:none}
+.gear-btn{background:rgba(255,255,255,.2);border:none;color:white;padding:6px 10px;border-radius:20px;cursor:pointer;font-size:18px;line-height:1}
+.settings-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;justify-content:center;align-items:flex-end}
+.settings-overlay.open{display:flex}
+.settings-panel{background:white;border-radius:20px 20px 0 0;padding:24px 20px;width:100%;max-width:640px}
+.settings-panel h3{font-size:16px;font-weight:700;color:#2d3748;margin-bottom:16px}
+.settings-panel label{font-size:12px;font-weight:700;color:#4a5568;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px}
+.settings-panel input{border:2px solid #e2e8f0;border-radius:10px;padding:12px;font-size:14px;width:100%;margin-bottom:12px;font-family:monospace}
+.settings-panel input:focus{outline:none;border-color:#2b6cb0}
+.btn-settings-save{background:#2b6cb0;color:white;border:none;padding:12px;border-radius:10px;width:100%;font-size:15px;font-weight:700;cursor:pointer}
+.btn-settings-close{background:#e2e8f0;color:#4a5568;border:none;padding:10px;border-radius:10px;width:100%;font-size:14px;font-weight:600;cursor:pointer;margin-top:8px}
+.ki-box{background:linear-gradient(135deg,#ebf8ff,#e9d8fd);border:2px solid #90cdf4;border-radius:14px;padding:16px;margin-bottom:4px}
+.ki-box-titel{font-size:13px;font-weight:700;color:#2b6cb0;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ki-diktat{border:2px solid #90cdf4;border-radius:10px;padding:12px;font-size:15px;font-family:inherit;background:white;width:100%;min-height:90px;resize:vertical;transition:border-color .2s}
+.ki-diktat:focus{outline:none;border-color:#2b6cb0}
+.ki-diktat::placeholder{color:#a0aec0}
+.btn-ki{background:linear-gradient(135deg,#4299e1,#9f7aea);color:white;border:none;padding:12px 20px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;width:100%;margin-top:10px;transition:.2s}
+.btn-ki:disabled{background:#a0aec0;cursor:not-allowed}
+.ki-status{font-size:13px;font-weight:600;text-align:center;padding:8px;border-radius:8px;margin-top:8px;display:none}
+.ki-status.laden{background:#ebf8ff;color:#2b6cb0;display:block}
+.ki-status.ok{background:#f0fff4;color:#276749;display:block}
+.ki-status.err{background:#fff5f5;color:#c53030;display:block}
+.page{display:none;padding:20px;max-width:640px;margin:0 auto}
+.page.active{display:block}
+.vorlage-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.vorlage-card{background:white;border-radius:16px;padding:24px 16px;text-align:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.08);border:2px solid transparent;transition:all .2s}
+.vorlage-card:hover{border-color:#2b6cb0;transform:translateY(-2px)}
+.vorlage-card .icon{font-size:36px;margin-bottom:10px}
+.vorlage-card .label{font-size:14px;font-weight:600}
+.vorlage-card .count{font-size:12px;color:#718096;margin-top:4px}
+.uebersicht-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.uebersicht-header h2{font-size:16px;color:#718096}
+.btn-neu{background:#38a169;color:white;border:none;padding:10px 20px;border-radius:25px;font-size:15px;font-weight:600;cursor:pointer}
+.eintrag-liste{display:flex;flex-direction:column;gap:12px}
+.eintrag-card{background:white;border-radius:12px;padding:16px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.07);border-left:4px solid #2b6cb0;transition:.2s}
+.eintrag-card:hover{transform:translateX(4px)}
+.eintrag-card .titel{font-weight:600;font-size:15px}
+.eintrag-card .meta{font-size:12px;color:#718096;margin-top:4px}
+.leer-hinweis{text-align:center;padding:40px 20px;color:#a0aec0}
+.leer-hinweis .leer-icon{font-size:48px;margin-bottom:12px}
+.laden-text{text-align:center;color:#718096;padding:20px}
+.formular{display:flex;flex-direction:column;gap:16px}
+.feld-gruppe{display:flex;flex-direction:column;gap:6px}
+.feld-gruppe label{font-size:12px;font-weight:700;color:#4a5568;text-transform:uppercase;letter-spacing:.5px}
+.feld-gruppe input,.feld-gruppe textarea,.feld-gruppe select{border:2px solid #e2e8f0;border-radius:10px;padding:12px;font-size:15px;font-family:inherit;background:white;width:100%;transition:border-color .2s}
+.feld-gruppe input:focus,.feld-gruppe textarea:focus,.feld-gruppe select:focus{outline:none;border-color:#2b6cb0}
+.feld-gruppe textarea{resize:vertical;min-height:80px}
+.schritte-container{display:flex;flex-direction:column;gap:8px}
+.schritt-zeile{display:flex;gap:8px;align-items:center}
+.schritt-zeile input{flex:1}
+.schritt-nr{background:#2b6cb0;color:white;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:bold;flex-shrink:0}
+.btn-schritt-add{background:none;border:2px dashed #cbd5e0;border-radius:10px;padding:10px;color:#718096;cursor:pointer;font-size:14px;width:100%}
+.btn-schritt-del{background:none;border:none;color:#fc8181;cursor:pointer;font-size:18px;padding:0 4px;flex-shrink:0}
+.bild-upload-bereich{border:2px dashed #cbd5e0;border-radius:10px;padding:20px;text-align:center;cursor:pointer;background:#f7fafc;transition:all .2s}
+.bild-upload-bereich.drag-over{border-color:#2b6cb0;background:#ebf8ff;transform:scale(1.01)}
+.bild-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bild-preview img{width:80px;height:80px;object-fit:cover;border-radius:8px}
+.kosten-zeile{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.kb{flex:2;min-width:100px}.kk{flex:1;min-width:70px}.kkat{flex:1;min-width:95px}.ks{flex:1;min-width:80px}
+.kosten-summe{text-align:right;font-weight:700;color:#2b6cb0;font-size:15px;padding-top:8px;border-top:1px solid #e2e8f0;margin-top:4px}
+.zeit-tabelle{width:100%;border-collapse:collapse;font-size:14px}
+.zeit-tabelle th{background:#2b6cb0;color:white;padding:8px 6px;text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.zeit-tabelle td{padding:4px 4px;vertical-align:middle}
+.zeit-tabelle input[type=date]{padding:8px 6px;font-size:14px}
+.zeit-tabelle input[type=time]{padding:8px 6px;font-size:14px;width:90px}
+.zeit-tabelle input[type=text]{padding:8px 6px;font-size:14px}
+.zeit-dauer{font-weight:700;color:#2b6cb0;padding:8px 6px;white-space:nowrap;font-size:13px}
+.zeit-gesamt{background:#ebf8ff;padding:10px 12px;border-radius:8px;text-align:right;font-weight:700;color:#2b6cb0;font-size:15px;margin-top:6px}
+.offline-banner{background:#e53e3e;color:white;text-align:center;padding:8px;font-size:13px;font-weight:600;display:none}
+.offline-banner.sichtbar{display:block}
+.pending-badge{background:#ed8936;color:white;border-radius:10px;padding:2px 7px;font-size:11px;font-weight:700;margin-left:6px}
+.sync-btn{background:#38a169;color:white;border:none;padding:6px 14px;border-radius:20px;cursor:pointer;font-size:13px;font-weight:600;display:none}
+.sync-btn.sichtbar{display:inline-block}
+.btn-senden{background:#2b6cb0;color:white;border:none;padding:16px;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;margin-top:8px;width:100%}
+.btn-senden:disabled{background:#a0aec0}
+.btn-export{background:#744210;color:white;border:none;padding:14px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;margin-top:8px;width:100%;transition:.2s}
+.btn-export:hover{background:#975a16}
+.status-box{padding:12px 16px;border-radius:10px;font-weight:600;text-align:center;display:none;margin-top:12px}
+.status-box.info{background:#ebf8ff;color:#2b6cb0;display:block}
+.status-box.success{background:#f0fff4;color:#276749;display:block}
+.status-box.error{background:#fff5f5;color:#c53030;display:block}
+</style></head><body>
+<div class="offline-banner" id="offlineBanner">&#128683; Kein Internet – Einträge werden lokal gespeichert</div>
+<div class="header">
+  <button class="back-btn" id="backBtn" onclick="zurueck()">&#8592; Zurueck</button>
+  <h1 id="headerTitel">&#128193; Meine Vorlagen</h1>
+  <button class="sync-btn" id="syncBtn" onclick="syncAusstehende()" title="Ausstehende sync">&#8593; Sync</button>
+  <button class="gear-btn" onclick="settingsOeffnen()" title="Einstellungen">&#9881;</button>
+</div>
+
+<!-- Settings Overlay -->
+<div class="settings-overlay" id="settingsOverlay" onclick="settingsSchliessen(event)">
+  <div class="settings-panel">
+    <h3>&#9881; Einstellungen</h3>
+    <label>Google-Sheets-Zugangsschlüssel</label>
+    <input type="password" id="settingsSheetsKey" placeholder="Langer geheimer Schlüssel" autocomplete="off">
+    <small style="color:#718096;font-size:12px;display:block;margin-top:-8px;margin-bottom:12px">Wird nur in diesem Browser gespeichert. Nicht in den App-Code oder auf GitHub schreiben.</small>
+    <label>Groq API-Key</label>
+    <input type="password" id="settingsGroqKey" placeholder="gsk_..." autocomplete="off">
+    <small style="color:#718096;font-size:12px;display:block;margin-top:-8px;margin-bottom:12px">Holen unter: console.groq.com → API Keys → kostenlos!</small>
+    <button class="btn-settings-save" onclick="settingsSpeichern()">&#128190; Speichern</button>
+    <button class="btn-settings-close" onclick="settingsSchliessen()">Schliessen</button>
+  </div>
+</div>
+<div class="page active" id="page-start">
+  <p style="color:#718096;font-size:14px;margin:10px 0 16px">Waehle eine Vorlage:</p>
+  <div class="vorlage-grid" id="vorlagenGrid"></div>
+</div>
+<div class="page" id="page-uebersicht">
+  <div class="uebersicht-header">
+    <h2 id="uebersichtUntertitel">Eintraege</h2>
+    <button class="btn-neu" onclick="neuerEintrag()">+ Neu</button>
+  </div>
+  <div class="eintrag-liste" id="eintragListe"><div class="laden-text">&#9203; Lade...</div></div>
+</div>
+<div class="page" id="page-formular">
+  <div class="formular" id="formularInhalt"></div>
+  <div class="status-box" id="statusBox"></div>
+  <button class="btn-senden" id="sendeBtn" onclick="eintragSpeichern()">&#128190; In Google Sheets speichern</button>
+  <button class="btn-export" id="exportBtn" onclick="exportiereHTML()" style="display:none">&#128196; Als HTML Bericht exportieren</button>
+</div>
+<script>
+const GAS="https://script.google.com/macros/s/AKfycbxm1WajELinjTQf8eYPpO-Z57d0EaX_zff4TSdpmQNGkTA5MzzmflfdhzpA_bv82Oapzg/exec";
+const SHEETS_KEY_STORAGE="sheets_access_key";
+function sheetsSchluessel(){return localStorage.getItem(SHEETS_KEY_STORAGE)||"";}
+function sheetsApiUrl(aktion,blatt,schluessel){
+  const q=new URLSearchParams();
+  q.set("aktion",aktion);
+  if(blatt)q.set("blatt",blatt);
+  q.set("schluessel",schluessel===undefined?sheetsSchluessel():schluessel);
+  return GAS+"?"+q.toString();
+}
+async function pruefeSheetsZugang(schluessel){
+  const key=schluessel===undefined?sheetsSchluessel():schluessel;
+  if(!key)throw new Error("Bitte zuerst den Google-Sheets-Zugangsschlüssel in den Einstellungen eingeben.");
+  const r=await fetch(sheetsApiUrl("pruefen",null,key));
+  const d=await r.json();
+  if(!r.ok||d.status!=="ok")throw new Error(d.fehler||"Der Zugangsschlüssel wurde abgelehnt.");
+}
+const VORLAGEN=[
+{id:"praktikum",icon:"&#128295;",label:"Praktikumsbericht",tabellenblatt:"Praktikum",felder:[
+  {id:"thema",label:"Thema",typ:"input",pflicht:true,placeholder:"z.B. Zuheizer Rohr tauschen"},
+  {id:"name",label:"Name",typ:"input",pflicht:true,standard:"Nathan Schulz"},
+  {id:"datum",label:"Monat / Jahr",typ:"monatjahr",pflicht:true},
+  {id:"quellen",label:"Quellen",typ:"quellen",pflicht:false},
+  {id:"vorgang",label:"Vorgang (Schritte)",typ:"schritte",pflicht:true,min:3,max:10},
+  {id:"umsetzung",label:"Zeiterfassung",typ:"zeiterfassung",pflicht:false},
+  {id:"kritik_gut",label:"Was lief gut?",typ:"textarea",pflicht:false},
+  {id:"kritik_schlecht",label:"Was war schwierig?",typ:"textarea",pflicht:false},
+  {id:"verbessert",label:"Verbesserungen",typ:"schritte",pflicht:false,min:1,max:5},
+  {id:"bilder",label:"Fotos/Bilder",typ:"bilder",pflicht:false}
+]},
+{id:"vw_kosten",icon:"&#128664;",label:"VW Kosten",tabellenblatt:"VW_Kosten",felder:[
+  {id:"fahrzeug",label:"Fahrzeug",typ:"input",pflicht:true,standard:"VW Touran"},
+  {id:"reparatur",label:"Reparatur/Kategorie",typ:"input",pflicht:true,placeholder:"z.B. Steuergeraet"},
+  {id:"datum",label:"Datum",typ:"datum",pflicht:true},
+  {id:"km_stand",label:"Kilometerstand",typ:"input",pflicht:false,placeholder:"z.B. 187500 km"},
+  {id:"positionen",label:"Teile & Kosten",typ:"kosten",pflicht:true},
+  {id:"werkstatt",label:"Werkstatt/Selbst",typ:"input",pflicht:false},
+  {id:"notiz",label:"Notizen",typ:"textarea",pflicht:false},
+  {id:"bilder",label:"Fotos/Belege",typ:"bilder",pflicht:false}
+]},
+{id:"linkliste",icon:"&#128279;",label:"Link-Liste",tabellenblatt:"Links",felder:[
+  {id:"titel",label:"Titel",typ:"input",pflicht:true},
+  {id:"url",label:"URL/Link",typ:"input",pflicht:true,placeholder:"https://..."},
+  {id:"kategorie",label:"Kategorie",typ:"input",pflicht:false},
+  {id:"datum",label:"Datum",typ:"datum",pflicht:false},
+  {id:"notiz",label:"Notiz",typ:"textarea",pflicht:false},
+  {id:"bilder",label:"Screenshot",typ:"bilder",pflicht:false}
+]},
+{id:"termine",icon:"&#128197;",label:"Termine",tabellenblatt:"Termine",felder:[
+  {id:"titel",label:"Bezeichnung",typ:"input",pflicht:true},
+  {id:"datum",label:"Datum",typ:"datum",pflicht:true},
+  {id:"uhrzeit",label:"Uhrzeit",typ:"uhrzeit",pflicht:false},
+  {id:"ort",label:"Ort",typ:"input",pflicht:false},
+  {id:"notiz",label:"Notiz",typ:"textarea",pflicht:false}
+]}
+];
+let aV=null,aE=null,verl=["start"],bilder={};
+function zeige(id){document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));document.getElementById("page-"+id).classList.add("active");window.scrollTo(0,0);}
+function zurueck(){verl.pop();const z=verl[verl.length-1];if(!z||z==="start")zeigeStart();else if(z==="uebersicht")zeigeU(aV);}
+function zeigeStart(){verl=["start"];aV=null;aE=null;document.getElementById("backBtn").style.display="none";document.getElementById("headerTitel").innerHTML="&#128193; Meine Vorlagen";zeige("start");baueStart();}
+function zeigeU(v){aV=v;if(verl[verl.length-1]!=="uebersicht")verl.push("uebersicht");document.getElementById("backBtn").style.display="inline-block";document.getElementById("headerTitel").textContent=v.label;document.getElementById("eintragListe").innerHTML="<div class='laden-text'>&#9203; Lade...</div>";zeige("uebersicht");ladeList(v);}
+function zeigeF(v,e){aV=v;aE=e?(e._id||null):null;if(verl[verl.length-1]!=="formular")verl.push("formular");document.getElementById("backBtn").style.display="inline-block";document.getElementById("headerTitel").textContent=aE?"Bearbeiten":"Neuer Eintrag";document.getElementById("statusBox").className="status-box";document.getElementById("exportBtn").style.display=aE?"block":"none";baueForm(v,e||{});zeige("formular");}
+function baueStart(){const g=document.getElementById("vorlagenGrid");g.innerHTML="";VORLAGEN.forEach(v=>{const c=document.createElement("div");c.className="vorlage-card";c.innerHTML="<div class='icon'>"+v.icon+"</div><div class='label'>"+v.label+"</div><div class='count' id='cnt-"+v.id+"'>...</div>";c.onclick=()=>zeigeU(v);g.appendChild(c);ladeAnz(v);});}
+async function ladeAnz(v){const el=document.getElementById("cnt-"+v.id);if(!sheetsSchluessel()){if(el)el.textContent="Schlüssel fehlt";return;}try{const r=await fetch(sheetsApiUrl("liste",v.tabellenblatt));const d=await r.json();if(d.fehler)throw new Error(d.fehler);if(el)el.textContent=(d.eintraege?d.eintraege.length:0)+" Eintraege";}catch(e){if(el)el.textContent="Zugriff prüfen";}}
+async function ladeList(v){
+  // Zuerst lokale Daten sofort anzeigen
+  const lokal=lokalLaden(v.tabellenblatt);
+  if(lokal.length) zeigeList(v,lokal);
+  if(!navigator.onLine){
+    if(!lokal.length) document.getElementById("eintragListe").innerHTML="<div class='leer-hinweis'><div class='leer-icon'>📵</div><div>Kein Internet.<br>Noch keine lokalen Einträge.</div></div>";
+    return;
+  }
+  if(!sheetsSchluessel()){
+    if(!lokal.length) document.getElementById("eintragListe").innerHTML="<div class='laden-text'>Bitte den Google-Sheets-Zugangsschlüssel in den Einstellungen eingeben.</div>";
+    return;
+  }
+  try{
+    const r=await fetch(sheetsApiUrl("liste",v.tabellenblatt));
+    const d=await r.json();
+    if(d.fehler)throw new Error(d.fehler);
+    const merged=lokalAktualisieren(v.tabellenblatt, d.eintraege||[]);
+    zeigeList(v,merged);
+  }catch(e){
+    if(!lokal.length) document.getElementById("eintragListe").innerHTML="<div class='laden-text' style='color:#c53030'>Fehler: "+e.message+"</div>";
+  }
+}
+function zeigeList(v,lst){const l=document.getElementById("eintragListe");if(!lst.length){l.innerHTML="<div class='leer-hinweis'><div class='leer-icon'>"+v.icon+"</div><div>Noch keine Eintraege.<br>Tippe auf <strong>+ Neu</strong>!</div></div>";return;}l.innerHTML="";[...lst].reverse().forEach(e=>{const c=document.createElement("div");c.className="eintrag-card";const tf=v.felder.find(f=>["thema","titel","reparatur"].includes(f.id));const titel=tf?(e[tf.id]||"Kein Titel"):"Eintrag";let meta=e.datum||"";if(v.id==="vw_kosten"&&e.positionen){try{const p=typeof e.positionen==="string"?JSON.parse(e.positionen):e.positionen;const s=p.reduce((x,y)=>x+(parseFloat(y.kosten)||0),0);meta+=" | "+s.toFixed(2)+" EUR";}catch(x){}}c.innerHTML="<div class='titel'>"+titel+"</div><div class='meta'>"+meta+"</div>";c.onclick=()=>zeigeF(v,e);l.appendChild(c);});}
+function neuerEintrag(){zeigeF(aV,null);}
+function baueForm(v,daten){bilder={};const con=document.getElementById("formularInhalt");con.innerHTML="";
+// KI-Box nur für Praktikumsbericht
+if(v.id==="praktikum"){con.appendChild(baueKiBox("praktikum"));}
+v.felder.forEach(f=>{const g=document.createElement("div");g.className="feld-gruppe";const lb=document.createElement("label");lb.textContent=f.label+(f.pflicht?" *":"");g.appendChild(lb);if(["input","datum","uhrzeit"].includes(f.typ)){const el=document.createElement("input");el.type=f.typ==="datum"?"date":f.typ==="uhrzeit"?"time":"text";el.id="feld_"+f.id;el.placeholder=f.placeholder||"";el.value=daten[f.id]||f.standard||(f.typ==="datum"?heute():"");g.appendChild(el);}else if(f.typ==="monatjahr"){const wrap=document.createElement("div");wrap.style.cssText="display:flex;gap:8px";const monate=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];const sel=document.createElement("select");sel.id="feld_"+f.id+"_monat";sel.style.cssText="flex:2;border:2px solid #e2e8f0;border-radius:10px;padding:12px;font-size:15px;background:white";const yr=document.createElement("input");yr.type="number";yr.id="feld_"+f.id+"_jahr";yr.min="2020";yr.max="2050";yr.style.cssText="flex:1;border:2px solid #e2e8f0;border-radius:10px;padding:12px;font-size:15px;background:white;-moz-appearance:textfield";
+// Gespeicherten Wert parsen - kann "Juni 2026" oder ISO-Datum oder leer sein
+let vorMonat="",vorJahr=new Date().getFullYear();
+if(daten[f.id]){const v=daten[f.id];if(v.includes(" ")&&isNaN(v[0])){vorMonat=v.split(" ")[0];vorJahr=parseInt(v.split(" ")[1])||vorJahr;}else if(v.includes("T")||v.includes("-")){const d=new Date(v);if(!isNaN(d)){vorMonat=monate[d.getMonth()];vorJahr=d.getFullYear();}}}
+monate.forEach((m,i)=>{const o=document.createElement("option");o.value=m;o.textContent=m;if(vorMonat?vorMonat===m:i===new Date().getMonth())o.selected=true;sel.appendChild(o);});yr.value=vorJahr;wrap.appendChild(sel);wrap.appendChild(yr);g.appendChild(wrap);}else if(f.typ==="textarea"){const ta=document.createElement("textarea");ta.id="feld_"+f.id;ta.placeholder=f.placeholder||"";ta.value=daten[f.id]||"";g.appendChild(ta);}else if(f.typ==="schritte"){const sc=document.createElement("div");sc.className="schritte-container";sc.id="feld_"+f.id;const vo=Array.isArray(daten[f.id])?daten[f.id]:[];for(let i=0;i<Math.max(f.min||1,vo.length);i++)addSchritt(sc,i+1,vo[i]||"");const ab=document.createElement("button");ab.className="btn-schritt-add";ab.type="button";ab.textContent="+ Schritt hinzufuegen";ab.onclick=()=>{const z=sc.querySelectorAll(".schritt-zeile");if(!f.max||z.length<f.max)addSchritt(sc,z.length+1,"");};g.appendChild(sc);g.appendChild(ab);}else if(f.typ==="kosten"){g.appendChild(baueKosten(f.id,daten[f.id]));}else if(f.typ==="zeiterfassung"){g.appendChild(baueZeit(f.id,daten[f.id]));}else if(f.typ==="quellen"){g.appendChild(baueQuellen(f.id,daten[f.id]));}else if(f.typ==="bilder"){const b=document.createElement("div");b.className="bild-upload-bereich";b.innerHTML="<input type='file' id='file_"+f.id+"' accept='image/*' multiple style='display:none'><div style='font-size:28px;margin-bottom:6px'>&#128247;</div><div style='font-weight:600'>Foto hochladen oder hierher ziehen</div><div style='font-size:12px;color:#a0aec0;margin-top:4px'>Tippe zum Auswaehlen oder Bild reinziehen</div><div class='bild-preview' id='prev_"+f.id+"'></div>";b.onclick=ev=>{if(ev.target.tagName!=="INPUT"&&!ev.target.closest(".bild-preview"))document.getElementById("file_"+f.id).click();};b.querySelector("input").onchange=ev=>addBild(ev,f.id);b.addEventListener("dragover",ev=>{ev.preventDefault();b.classList.add("drag-over");});b.addEventListener("dragleave",()=>{b.classList.remove("drag-over");});b.addEventListener("drop",ev=>{ev.preventDefault();b.classList.remove("drag-over");addBild({target:{files:ev.dataTransfer.files}},f.id);});if(daten[f.id]){const p=b.querySelector(".bild-preview");(Array.isArray(daten[f.id])?daten[f.id]:[daten[f.id]]).forEach(s=>{if(s){const img=document.createElement("img");img.src=s.startsWith("http")?s+"&sz=200":s;img.style.cursor="pointer";img.onclick=ev=>{ev.stopPropagation();window.open(s,"_blank");};p.appendChild(img);}});}g.appendChild(b);}con.appendChild(g);});}
+function addSchritt(c,nr,val){const z=document.createElement("div");z.className="schritt-zeile";z.innerHTML="<div class='schritt-nr'>"+nr+"</div><input type='text' value='"+val.replace(/'/g,"&#39;")+"' placeholder='Schritt "+nr+"...'><button class='btn-schritt-del' type='button'>&#10005;</button>";z.querySelector(".btn-schritt-del").onclick=()=>{z.remove();c.querySelectorAll(".schritt-nr").forEach((n,i)=>n.textContent=i+1);};c.appendChild(z);}
+function addBild(ev,id){const p=document.getElementById("prev_"+id);if(!bilder[id])bilder[id]=[];Array.from(ev.target.files).forEach(f=>{const r=new FileReader();r.onload=e=>{const img=document.createElement("img");img.src=e.target.result;p.appendChild(img);bilder[id].push(e.target.result);};r.readAsDataURL(f);});}
+function baueKosten(feldId,vorh){const wr=document.createElement("div");wr.id="feld_"+feldId;let pos=[];if(vorh){try{pos=typeof vorh==="string"?JSON.parse(vorh):vorh;}catch(x){}}if(!pos.length)pos=[{b:"",k:"",kat:"Ersatzteil",s:""}];function render(){wr.innerHTML="";pos.forEach((p,i)=>{const z=document.createElement("div");z.className="kosten-zeile";z.innerHTML="<input type='text' class='kb' placeholder='Beschreibung' value='"+p.b.replace(/'/g,"&#39;")+"'>"+"<input type='number' class='kk' placeholder='EUR' value='"+p.k+"' step='0.01' min='0'>"+"<select class='kkat'>"+["Ersatzteil","Werkzeug","Wartung","Reparatur","Sonstiges"].map(x=>"<option"+(p.kat===x?" selected":"")+">"+x+"</option>").join("")+"</select>"+"<input type='text' class='ks' placeholder='Shop z.B. Amazon' value='"+p.s.replace(/'/g,"&#39;")+"'>"+"<button type='button' class='btn-schritt-del'>&#10005;</button>";wr.appendChild(z);z.querySelectorAll("input[type=text]")[0].oninput=e=>{pos[i].b=e.target.value;};z.querySelector("input[type=number]").oninput=e=>{pos[i].k=e.target.value;aktualisiereSum(wr,pos);};z.querySelector("select").onchange=e=>{pos[i].kat=e.target.value;};z.querySelectorAll("input[type=text]")[1].oninput=e=>{pos[i].s=e.target.value;};z.querySelector(".btn-schritt-del").onclick=()=>{pos.splice(i,1);render();};});const sd=document.createElement("div");sd.className="kosten-summe";sd.id="ksum_"+feldId;const sm=pos.reduce((s,p)=>s+(parseFloat(p.k)||0),0);sd.textContent="Gesamt: "+sm.toFixed(2)+" EUR";wr.appendChild(sd);const ab=document.createElement("button");ab.className="btn-schritt-add";ab.type="button";ab.textContent="+ Position hinzufuegen";ab.onclick=()=>{pos.push({b:"",k:"",kat:"Ersatzteil",s:""});render();};wr.appendChild(ab);}render();wr._get=()=>pos.filter(p=>p.b||p.k);return wr;}
+function baueQuellen(feldId,vorh){const wr=document.createElement("div");wr.id="feld_"+feldId;const TYPEN=[{v:"youtube",l:"&#127909; YouTube"},{v:"ki",l:"&#129302; KI"},{v:"webseite",l:"&#127760; Webseite/Forum"},{v:"sonstiges",l:"&#128196; Sonstiges"}];let lst=[];if(vorh){try{lst=typeof vorh==="string"?JSON.parse(vorh):vorh;}catch(x){}}if(!lst.length)lst=[{typ:"youtube",titel:"",link:""}];function render(){wr.innerHTML="";lst.forEach((q,i)=>{const z=document.createElement("div");z.style.cssText="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap";const sel=document.createElement("select");sel.style.cssText="flex:1;min-width:140px;border:2px solid #e2e8f0;border-radius:10px;padding:10px;font-size:14px;background:white";TYPEN.forEach(t=>{const o=document.createElement("option");o.value=t.v;o.innerHTML=t.l;if(q.typ===t.v)o.selected=true;sel.appendChild(o);});const ti=document.createElement("input");ti.type="text";ti.placeholder="Suchbegriff / Titel";ti.value=q.titel||"";ti.style.cssText="flex:2;min-width:120px;border:2px solid #e2e8f0;border-radius:10px;padding:10px;font-size:14px;background:white";const li=document.createElement("input");li.type="text";li.placeholder="Link (optional)";li.value=q.link||"";li.style.cssText="flex:2;min-width:120px;border:2px solid #e2e8f0;border-radius:10px;padding:10px;font-size:14px;background:white";const del=document.createElement("button");del.type="button";del.className="btn-schritt-del";del.innerHTML="&#10005;";sel.onchange=e=>{lst[i].typ=e.target.value;};ti.oninput=e=>{lst[i].titel=e.target.value;};li.oninput=e=>{lst[i].link=e.target.value;};del.onclick=()=>{lst.splice(i,1);render();};z.appendChild(sel);z.appendChild(ti);z.appendChild(li);z.appendChild(del);wr.appendChild(z);});const ab=document.createElement("button");ab.className="btn-schritt-add";ab.type="button";ab.textContent="+ Quelle hinzufuegen";ab.onclick=()=>{lst.push({typ:"youtube",titel:"",link:""});render();};wr.appendChild(ab);}render();wr._get=()=>lst.filter(q=>q.titel||q.link);return wr;}
+function aktualisiereSum(wr,pos){const el=wr.querySelector(".kosten-summe");if(el){const s=pos.reduce((x,p)=>x+(parseFloat(p.k)||0),0);el.textContent="Gesamt: "+s.toFixed(2)+" EUR";}}
+function berechneDauer(von,bis){if(!von||!bis)return"";const[vh,vm]=von.split(":").map(Number);const[bh,bm]=bis.split(":").map(Number);let min=(bh*60+bm)-(vh*60+vm);if(min<=0)return"";const h=Math.floor(min/60);const m=min%60;return h>0?(m>0?h+"h "+m+"min":h+"h"):m+"min";}
+function berechneGesamtMin(zeilen){return zeilen.reduce((s,z)=>{if(!z.von||!z.bis)return s;const[vh,vm]=z.von.split(":").map(Number);const[bh,bm]=z.bis.split(":").map(Number);const d=(bh*60+bm)-(vh*60+vm);return s+(d>0?d:0);},0);}
+function minZuText(min){const h=Math.floor(min/60);const m=min%60;return h>0?(m>0?h+"h "+m+"min":h+"h"):m+"min";}
+function baueZeit(feldId,vorh){
+  const wr=document.createElement("div");wr.id="feld_"+feldId;
+  // Datenstruktur: Array von Gruppen {name:"", zeilen:[{datum,von,bis,beschreibung}]}
+  let gruppen=[];
+  if(vorh){try{const p=typeof vorh==="string"?JSON.parse(vorh):vorh;if(Array.isArray(p)&&p.length&&p[0].zeilen!==undefined){gruppen=p;}else if(Array.isArray(p)&&p.length&&p[0].datum!==undefined){gruppen=[{name:"",zeilen:p}];}else{gruppen=p;}}catch(x){}}
+  if(!gruppen.length)gruppen=[{name:"",zeilen:[{datum:heute(),von:"",bis:"",beschreibung:""}]}];
+
+  function alleZeilen(){return gruppen.flatMap(g=>g.zeilen);}
+
+  function renderGesamt(){
+    const el=document.getElementById("zeit_gesamt_"+feldId);
+    if(el){const gMin=berechneGesamtMin(alleZeilen());el.textContent="Gesamt (alle): "+(gMin>0?minZuText(gMin):"0min");}
+  }
+
+  function renderGruppe(g,gi,container){
+    // Gruppenname (optional)
+    const nameWrap=document.createElement("div");
+    nameWrap.style.cssText="display:flex;align-items:center;gap:8px;margin-bottom:6px;margin-top:"+(gi>0?"16px":"4px");
+    const nameIn=document.createElement("input");
+    nameIn.type="text";nameIn.placeholder="Gruppenname (optional, z.B. Türschloss tauschen)";
+    nameIn.value=g.name||"";
+    nameIn.style.cssText="flex:1;border:2px solid #cbd5e0;border-radius:10px;padding:9px 12px;font-size:14px;font-weight:600;background:#f7fafc;color:#2b6cb0";
+    nameIn.oninput=e=>{g.name=e.target.value;};
+    const delGrp=document.createElement("button");
+    delGrp.type="button";delGrp.className="btn-schritt-del";delGrp.title="Gruppe loeschen";
+    delGrp.innerHTML="&#128465;";
+    delGrp.onclick=()=>{if(gruppen.length>1){gruppen.splice(gi,1);render();}};
+    nameWrap.appendChild(nameIn);
+    if(gruppen.length>1)nameWrap.appendChild(delGrp);
+    container.appendChild(nameWrap);
+
+    // Tabelle
+    const tbl=document.createElement("table");tbl.className="zeit-tabelle";
+    tbl.innerHTML="<thead><tr><th>Datum</th><th>Von</th><th>Bis</th><th>Beschreibung</th><th>Dauer</th><th></th></tr></thead>";
+    const tbody=document.createElement("tbody");
+    g.zeilen.forEach((z,zi)=>{
+      const tr=document.createElement("tr");
+      const dauer=berechneDauer(z.von,z.bis);
+      tr.innerHTML="<td><input type='date' value='"+z.datum+"'></td>"
+        +"<td><input type='time' value='"+z.von+"'></td>"
+        +"<td><input type='time' value='"+z.bis+"'></td>"
+        +"<td><input type='text' placeholder='Was wurde gemacht?' value='"+z.beschreibung.replace(/'/g,"&#39;")+"' style='width:100%'></td>"
+        +"<td class='zeit-dauer'>"+dauer+"</td>"
+        +"<td><button type='button' class='btn-schritt-del'>&#10005;</button></td>";
+      tbody.appendChild(tr);
+      tr.querySelectorAll("input")[0].oninput=e=>{g.zeilen[zi].datum=e.target.value;};
+      tr.querySelectorAll("input")[1].oninput=e=>{g.zeilen[zi].von=e.target.value;tr.querySelector(".zeit-dauer").textContent=berechneDauer(g.zeilen[zi].von,g.zeilen[zi].bis);renderGesamt();};
+      tr.querySelectorAll("input")[2].oninput=e=>{g.zeilen[zi].bis=e.target.value;tr.querySelector(".zeit-dauer").textContent=berechneDauer(g.zeilen[zi].von,g.zeilen[zi].bis);renderGesamt();};
+      tr.querySelectorAll("input")[3].oninput=e=>{g.zeilen[zi].beschreibung=e.target.value;};
+      tr.querySelector(".btn-schritt-del").onclick=()=>{g.zeilen.splice(zi,1);render();};
+    });
+    tbl.appendChild(tbody);container.appendChild(tbl);
+
+    // Zeile hinzufuegen Button
+    const addZ=document.createElement("button");addZ.className="btn-schritt-add";addZ.type="button";
+    addZ.style.cssText="margin-top:4px;font-size:13px;padding:7px";
+    addZ.textContent="+ Zeile hinzufuegen";
+    addZ.onclick=()=>{g.zeilen.push({datum:heute(),von:"",bis:"",beschreibung:""});render();};
+    container.appendChild(addZ);
+  }
+
+  function render(){
+    wr.innerHTML="";
+    gruppen.forEach((g,gi)=>renderGruppe(g,gi,wr));
+    // Gesamt
+    const gDiv=document.createElement("div");gDiv.className="zeit-gesamt";gDiv.id="zeit_gesamt_"+feldId;
+    const gMin=berechneGesamtMin(alleZeilen());
+    gDiv.textContent="Gesamt (alle): "+(gMin>0?minZuText(gMin):"0min");
+    wr.appendChild(gDiv);
+    // Neue Gruppe Button
+    const addG=document.createElement("button");addG.className="btn-schritt-add";addG.type="button";
+    addG.style.cssText="margin-top:8px;border-color:#2b6cb0;color:#2b6cb0;font-weight:600";
+    addG.textContent="+ Neue Gruppe hinzufuegen";
+    addG.onclick=()=>{gruppen.push({name:"",zeilen:[{datum:heute(),von:"",bis:"",beschreibung:""}]});render();};
+    wr.appendChild(addG);
+  }
+  render();
+  // _get: gibt saubere Struktur zurueck, leere Gruppen/Namen werden weggelassen
+  wr._get=()=>{
+    return gruppen.map(g=>({
+      name:g.name||"",
+      zeilen:g.zeilen.filter(z=>z.von||z.bis||z.beschreibung)
+    })).filter(g=>g.zeilen.length>0);
+  };
+  return wr;
+}
+function leseForm(v){const d={};v.felder.forEach(f=>{if(["input","textarea","datum","uhrzeit"].includes(f.typ)){const el=document.getElementById("feld_"+f.id);if(el)d[f.id]=el.value;}else if(f.typ==="monatjahr"){const m=document.getElementById("feld_"+f.id+"_monat");const j=document.getElementById("feld_"+f.id+"_jahr");if(m&&j)d[f.id]=m.value+" "+j.value;}else if(f.typ==="schritte"){const c=document.getElementById("feld_"+f.id);if(c)d[f.id]=Array.from(c.querySelectorAll("input[type=text]")).map(i=>i.value).filter(x=>x.trim());}else if(f.typ==="kosten"){const w=document.getElementById("feld_"+f.id);if(w&&w._get)d[f.id]=w._get();}else if(f.typ==="zeiterfassung"){const w=document.getElementById("feld_"+f.id);if(w&&w._get)d[f.id]=w._get();}else if(f.typ==="quellen"){const w=document.getElementById("feld_"+f.id);if(w&&w._get)d[f.id]=w._get();}else if(f.typ==="bilder"){d[f.id]=bilder[f.id]||[];}});return d;}
+function validiere(v,d){for(const f of v.felder){if(!f.pflicht)continue;const val=d[f.id];if(!val||(Array.isArray(val)&&!val.length)||(typeof val==="string"&&!val.trim()))return"Pflichtfeld fehlt: "+f.label;}return null;}
+async function eintragSpeichern(){
+  const btn=document.getElementById("sendeBtn"),sb=document.getElementById("statusBox");
+  const d=leseForm(aV);
+  const err=validiere(aV,d);
+  if(err){sb.className="status-box error";sb.textContent=err;return;}
+  btn.disabled=true;
+  if(!navigator.onLine){
+    // Offline: in ausstehende Queue
+    lokalSpeichern(aV.tabellenblatt, d, aE);
+    if(!aE) ausstehendHinzufuegen(aV.tabellenblatt, d);
+    sb.className="status-box success";
+    sb.textContent="💾 Lokal gespeichert! Wird synchronisiert sobald Internet da ist.";
+    setTimeout(()=>zeigeU(aV),2000);
+    btn.disabled=false;
+    return;
+  }
+  sb.className="status-box info";sb.textContent="Speichere...";
+  try{
+    await pruefeSheetsZugang();
+  }catch(e){
+    sb.className="status-box error";
+    sb.textContent=e.message;
+    btn.disabled=false;
+    return;
+  }
+  lokalSpeichern(aV.tabellenblatt, d, aE);
+  try{
+    await fetch(GAS,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=UTF-8"},
+      body:JSON.stringify({aktion:aE?"aktualisieren":"neu",blatt:aV.tabellenblatt,id:aE,daten:d,schluessel:sheetsSchluessel()})});
+    sb.className="status-box success";sb.textContent="✓ In Google Sheets gespeichert!";
+    setTimeout(()=>zeigeU(aV),1800);
+  }catch(e){
+    // Fallback: lokal + pending
+    if(!aE) ausstehendHinzufuegen(aV.tabellenblatt, d);
+    sb.className="status-box success";
+    sb.textContent="💾 Lokal gespeichert! Sheets-Sync ausstehend.";
+    setTimeout(()=>zeigeU(aV),2000);
+  }finally{btn.disabled=false;}
+}
+function exportiereHTML(){
+  const d=leseForm(aV);
+  const titel=d.thema||d.titel||d.reparatur||"Bericht";
+  const datum=d.datum||"";
+
+  // Quellen HTML
+  let quellenHTML="";
+  if(d.quellen&&d.quellen.length){
+    const icons={youtube:"&#127909;",ki:"&#129302;",webseite:"&#127760;",sonstiges:"&#128196;"};
+    quellenHTML=`<div class="section"><h3>Quellen</h3><ul>${d.quellen.map(q=>`<li>${icons[q.typ]||""} <strong>${q.titel}</strong>${q.link?` &nbsp;<a href="${q.link}" target="_blank">${q.link}</a>`:""}</li>`).join("")}</ul></div>`;
+  }
+
+  // Vorgang HTML
+  let vorgangHTML="";
+  if(d.vorgang&&d.vorgang.length){
+    vorgangHTML=`<div class="section"><h3>Vorgang</h3><ol>${d.vorgang.map(s=>`<li>${s}</li>`).join("")}</ol></div>`;
+  }
+
+  // Zeiterfassung HTML
+  let zeitHTML="";
+  if(d.umsetzung&&d.umsetzung.length){
+    const gruppen=d.umsetzung;
+    let gesamtMin=0;
+    const gruppenHTML=gruppen.map(g=>{
+      const gMin=g.zeilen.reduce((s,z)=>{if(!z.von||!z.bis)return s;const[vh,vm]=z.von.split(":").map(Number);const[bh,bm]=z.bis.split(":").map(Number);const diff=(bh*60+bm)-(vh*60+vm);return s+(diff>0?diff:0);},0);
+      gesamtMin+=gMin;
+      const rows=g.zeilen.map(z=>`<tr><td>${z.datum||""}</td><td>${z.von||""}</td><td>${z.bis||""}</td><td>${z.beschreibung||""}</td><td><strong>${berechneDauer(z.von,z.bis)}</strong></td></tr>`).join("");
+      return `${g.name?`<h4 style="margin:12px 0 6px;color:#2b6cb0">&#128193; ${g.name}</h4>`:""}<table class="zt"><thead><tr><th>Datum</th><th>Von</th><th>Bis</th><th>Beschreibung</th><th>Dauer</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }).join("");
+    zeitHTML=`<div class="section"><h3>Zeiterfassung</h3>${gruppenHTML}<div class="gesamt">Gesamt: <strong>${minZuText(gesamtMin)}</strong></div></div>`;
+  }
+
+  // Kritik HTML
+  let kritikHTML="";
+  if(d.kritik_gut||d.kritik_schlecht){
+    kritikHTML=`<div class="section"><h3>Reflexion</h3>${d.kritik_gut?`<p><strong>&#10003; Was lief gut:</strong><br>${d.kritik_gut.replace(/\n/g,"<br>")}</p>`:""}${d.kritik_schlecht?`<p style="margin-top:10px"><strong>&#9888; Was war schwierig:</strong><br>${d.kritik_schlecht.replace(/\n/g,"<br>")}</p>`:""}</div>`;
+  }
+
+  // Verbesserungen HTML
+  let verbessertHTML="";
+  if(d.verbessert&&d.verbessert.length){
+    verbessertHTML=`<div class="section"><h3>Verbesserungen</h3><ul>${d.verbessert.map(v=>`<li>${v}</li>`).join("")}</ul></div>`;
+  }
+
+  const html=`<!DOCTYPE html><html lang="de"><head><meta charset="UTF-8"><title>${titel}</title>
+<style>
+  body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;max-width:800px;margin:40px auto;padding:0 20px;color:#2d3748;line-height:1.6}
+  .kopf{background:#2b6cb0;color:white;padding:24px;border-radius:12px;margin-bottom:24px}
+  .kopf h1{font-size:22px;margin:0 0 6px}
+  .kopf .meta{font-size:14px;opacity:.85}
+  .section{background:white;border:1px solid #e2e8f0;border-radius:10px;padding:20px;margin-bottom:16px}
+  .section h3{font-size:15px;color:#2b6cb0;text-transform:uppercase;letter-spacing:.5px;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid #ebf8ff}
+  .section h4{color:#2b6cb0}
+  ol,ul{padding-left:20px}
+  li{margin-bottom:6px}
+  a{color:#2b6cb0}
+  .zt{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px}
+  .zt th{background:#2b6cb0;color:white;padding:7px 10px;text-align:left;font-size:11px;text-transform:uppercase}
+  .zt td{padding:7px 10px;border-bottom:1px solid #e2e8f0}
+  .zt tr:last-child td{border-bottom:none}
+  .gesamt{text-align:right;padding:8px;background:#ebf8ff;border-radius:6px;color:#2b6cb0;margin-top:4px}
+  @media print{body{margin:0}.section{break-inside:avoid}}
+</style></head><body>
+<div class="kopf"><h1>${titel}</h1><div class="meta">&#128100; ${d.name||""} &nbsp;|&nbsp; &#128197; ${datum}</div></div>
+${quellenHTML}${vorgangHTML}${zeitHTML}${kritikHTML}${verbessertHTML}
+<p style="text-align:center;color:#a0aec0;font-size:12px;margin-top:30px">Erstellt mit Praktikums-App</p>
+</body></html>`;
+
+  const blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=titel.replace(/[^a-zA-Z0-9äöüÄÖÜß ]/g,"_")+"_Bericht.html";
+  a.click();URL.revokeObjectURL(url);
+}
+function settingsOeffnen(){document.getElementById("settingsOverlay").classList.add("open");document.getElementById("settingsSheetsKey").value=sheetsSchluessel();document.getElementById("settingsGroqKey").value=localStorage.getItem("groq_key")||"";}
+function settingsSchliessen(ev){if(!ev||ev.target===document.getElementById("settingsOverlay"))document.getElementById("settingsOverlay").classList.remove("open");}
+async function settingsSpeichern(){
+  const schluessel=document.getElementById("settingsSheetsKey").value.trim()||sheetsSchluessel();
+  const groqKey=document.getElementById("settingsGroqKey").value.trim();
+  try{
+    await pruefeSheetsZugang(schluessel);
+    localStorage.setItem(SHEETS_KEY_STORAGE,schluessel);
+    if(groqKey)localStorage.setItem("groq_key",groqKey);
+    document.getElementById("settingsOverlay").classList.remove("open");
+    baueStart();
+    zeigeMini("Zugang geprüft und gespeichert.");
+  }catch(e){alert(e.message);}
+}
+function zeigeMini(txt){const d=document.createElement("div");d.style.cssText="position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#2b6cb0;color:white;padding:10px 20px;border-radius:20px;font-size:14px;font-weight:600;z-index:999";d.innerHTML=txt;document.body.appendChild(d);setTimeout(()=>d.remove(),2500);}
+function baueKiBox(vorlagenId){const box=document.createElement("div");box.className="ki-box";box.innerHTML=`<div class="ki-box-titel">&#129302; KI-Assistent <span style="font-weight:400;text-transform:none;font-size:12px;color:#718096">Diktat → Felder auto-ausfüllen</span></div><textarea class="ki-diktat" id="ki_diktat" placeholder="Einfach alles reinschreiben oder mit Handy-Tastatur diktieren...\n\nBeispiel: Habe heute Zuheizer getauscht, 2 Stunden von 9-11 Uhr. YouTube Video geschaut. Lief gut aber Schraube war fest."></textarea><button class="btn-ki" id="ki_btn" onclick="kiFuelleForm('`+vorlagenId+`')">&#129302; Mit KI Felder ausfüllen</button><div class="ki-status" id="ki_status"></div>`;return box;}
+async function kiFuelleForm(vorlagenId){
+  const key=localStorage.getItem("groq_key");
+  if(!key){alert("Bitte zuerst Groq API-Key in den Einstellungen (⚙️) eingeben!");return;}
+  const text=document.getElementById("ki_diktat").value.trim();
+  if(!text){alert("Bitte erst Text eingeben oder diktieren!");return;}
+  const btn=document.getElementById("ki_btn");
+  const status=document.getElementById("ki_status");
+  btn.disabled=true;status.className="ki-status laden";status.textContent="⏳ KI denkt nach...";
+  const sys=`Du bist ein Assistent der Praktikumsberichte strukturiert. Antworte NUR mit validem JSON, kein Text davor/danach. Fehlende Felder lasse leer ("" oder []). Heute: ${heute()}. WICHTIG: Nutze EXAKT diese JSON-Schlüssel: thema, name, datum, vorgang, umsetzung, kritik_gut, kritik_schlecht, verbessert, quellen. datum-Format: "Monat YYYY" z.B. "August 2026" (deutscher Monatsname). kritik_gut = was gut lief. kritik_schlecht = was schwierig/schlecht war. Zeiterfassung umsetzung: [{name:"",zeilen:[{datum:"YYYY-MM-DD",von:"HH:MM",bis:"HH:MM",beschreibung:""}]}]. Quellen: [{typ:"youtube"|"webseite"|"ki"|"sonstiges",titel:"",link:""}]. vorgang und verbessert: Array von Strings.`;
+  const usr=`Extrahiere aus diesem Text Daten für einen Praktikumsbericht:\n\nTEXT: "${text}"\n\nJSON mit Feldern: thema, name (falls nicht genannt: "Nathan Schulz"), datum, vorgang (Schritte-Array), umsetzung (Zeiterfassung), kritik_gut, kritik_schlecht, verbessert (Array), quellen (Array)`;
+  try{
+    const res=await fetch("https://api.groq.com/openai/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:"openai/gpt-oss-20b",messages:[{role:"system",content:sys},{role:"user",content:usr}],temperature:0.3,max_tokens:2000,response_format:{type:"json_object"}})});
+    if(!res.ok){const err=await res.json();throw new Error(err.error?.message||"API Fehler "+res.status);}
+    const data=await res.json();
+    const json=JSON.parse(data.choices[0].message.content);
+    let n=0;
+    if(json.thema){const el=document.getElementById("feld_thema");if(el){el.value=json.thema;n++;}}
+    if(json.name){const el=document.getElementById("feld_name");if(el){el.value=json.name;n++;}}
+    if(json.datum){
+      const t=json.datum.trim().split(/\s+/);
+      const m=document.getElementById("feld_datum_monat");
+      const j=document.getElementById("feld_datum_jahr");
+      if(m&&t[0]){
+        const monatNorm=t[0].trim();
+        // Option finden die case-insensitiv passt
+        const opt=Array.from(m.options).find(o=>o.value.toLowerCase()===monatNorm.toLowerCase());
+        if(opt){m.value=opt.value;n++;}
+        else{// Erster Buchstabe groß, Rest klein
+          const versuch=monatNorm.charAt(0).toUpperCase()+monatNorm.slice(1).toLowerCase();
+          const opt2=Array.from(m.options).find(o=>o.value===versuch);
+          if(opt2){m.value=opt2.value;n++;}
+        }
+      }
+      if(j&&t[1])j.value=parseInt(t[1]);
+    }
+    // kritik_gut - auch alternative KI-Schlüssel abfangen
+    const gutText=json.kritik_gut||json.was_gut||json.gut||json.positiv||"";
+    if(gutText){const el=document.getElementById("feld_kritik_gut");if(el){el.value=gutText;n++;}}
+    // kritik_schlecht - auch alternative KI-Schlüssel abfangen
+    const schlechtText=json.kritik_schlecht||json.was_schlecht||json.schlecht||json.schwierig||json.negativ||json.probleme||"";
+    if(schlechtText){const el=document.getElementById("feld_kritik_schlecht");if(el){el.value=schlechtText;n++;}}
+    if(json.vorgang?.length){const sc=document.getElementById("feld_vorgang");if(sc){sc.innerHTML="";json.vorgang.forEach((s,i)=>addSchritt(sc,i+1,s));n++;}}
+    if(json.verbessert?.length){const sc=document.getElementById("feld_verbessert");if(sc){sc.innerHTML="";json.verbessert.forEach((s,i)=>addSchritt(sc,i+1,s));n++;}}
+    if(json.quellen?.length){const qEl=document.getElementById("feld_quellen");if(qEl){const nq=baueQuellen("quellen",json.quellen);qEl.parentNode.replaceChild(nq,qEl);n++;}}
+    if(json.umsetzung?.length){const zEl=document.getElementById("feld_umsetzung");if(zEl){const nz=baueZeit("umsetzung",json.umsetzung);zEl.parentNode.replaceChild(nz,zEl);n++;}}
+    status.className="ki-status ok";status.textContent="✓ "+n+" Felder ausgefüllt! Bitte prüfen und anpassen.";
+    const thEl=document.getElementById("feld_thema");if(thEl)thEl.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){status.className="ki-status err";status.textContent="❌ Fehler: "+e.message;}
+  finally{btn.disabled=false;}
+}
+// ===================== OFFLINE / LOCAL STORAGE =====================
+const LS_PREFIX = "praktikum_lokal_";
+const LS_PENDING = "praktikum_ausstehend";
+
+function lokalSpeichern(blatt, daten, id) {
+  const key = LS_PREFIX + blatt;
+  const alle = JSON.parse(localStorage.getItem(key) || "[]");
+  if (id) {
+    const idx = alle.findIndex(e => e._id === id);
+    if (idx >= 0) { alle[idx] = {...daten, _id: id}; }
+    else { alle.push({...daten, _id: id}); }
+  } else {
+    const neueId = "lokal_" + Date.now();
+    alle.push({...daten, _id: neueId, _lokal: true});
+  }
+  localStorage.setItem(key, JSON.stringify(alle));
+}
+
+function lokalLaden(blatt) {
+  return JSON.parse(localStorage.getItem(LS_PREFIX + blatt) || "[]");
+}
+
+function lokalAktualisieren(blatt, serverEintraege) {
+  // Server-Daten mit lokalen ausstehenden Einträgen mergen
+  const lokal = lokalLaden(blatt);
+  const ausstehend = lokal.filter(e => e._lokal);
+  const merged = [...serverEintraege];
+  ausstehend.forEach(e => { if (!merged.find(s => s._id === e._id)) merged.push(e); });
+  localStorage.setItem(LS_PREFIX + blatt, JSON.stringify(merged));
+  return merged;
+}
+
+function ausstehendHinzufuegen(blatt, daten) {
+  const pending = JSON.parse(localStorage.getItem(LS_PENDING) || "[]");
+  pending.push({ blatt, daten, zeit: Date.now() });
+  localStorage.setItem(LS_PENDING, JSON.stringify(pending));
+  updateSyncBtn();
+}
+
+function ausstehendZaehlen() {
+  return JSON.parse(localStorage.getItem(LS_PENDING) || "[]").length;
+}
+
+function updateSyncBtn() {
+  const n = ausstehendZaehlen();
+  const btn = document.getElementById("syncBtn");
+  if (n > 0) {
+    btn.classList.add("sichtbar");
+    btn.innerHTML = "&#8593; Sync <span class='pending-badge'>" + n + "</span>";
+  } else {
+    btn.classList.remove("sichtbar");
+  }
+}
+
+async function syncAusstehende() {
+  const pending = JSON.parse(localStorage.getItem(LS_PENDING) || "[]");
+  if (!pending.length) { zeigeMini("Nichts zum Synchronisieren!"); return; }
+  if (!navigator.onLine) { zeigeMini("❌ Kein Internet!"); return; }
+  try { await pruefeSheetsZugang(); }
+  catch(e) { zeigeMini("❌ " + e.message); return; }
+  zeigeMini("⏳ Synchronisiere " + pending.length + " Einträge...");
+  let ok = 0;
+  const nochAusstehend = [];
+  for (const p of pending) {
+    try {
+      await fetch(GAS, { method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain;charset=UTF-8"},
+        body: JSON.stringify({ aktion: "neu", blatt: p.blatt, daten: p.daten, schluessel: sheetsSchluessel() }) });
+      ok++;
+    } catch(e) { nochAusstehend.push(p); }
+  }
+  localStorage.setItem(LS_PENDING, JSON.stringify(nochAusstehend));
+  updateSyncBtn();
+  zeigeMini("✓ " + ok + " Einträge synchronisiert!");
+}
+
+function offlineStatus() {
+  const banner = document.getElementById("offlineBanner");
+  if (!navigator.onLine) { banner.classList.add("sichtbar"); }
+  else { banner.classList.remove("sichtbar"); }
+}
+
+window.addEventListener("online", () => { offlineStatus(); syncAusstehende(); });
+window.addEventListener("offline", offlineStatus);
+
+// Service Worker registrieren
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(e => console.log("SW Fehler:", e));
+}
+
+function heute(){return new Date().toISOString().split("T")[0];}
+offlineStatus();
+updateSyncBtn();
+baueStart();
+</script></body></html>
